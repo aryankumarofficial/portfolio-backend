@@ -1,10 +1,17 @@
-import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+export const moderationStatus = pgEnum("moderation_status", [
+  "pending",
+  "clear",
+  "flagged",
+]);
 
 export const messeges = pgTable("messages", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull(),
   message: text("message").notNull(),
+  moderationStatus: moderationStatus("moderation_status").notNull().default("pending"),
   isRead: boolean("is_read").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at")

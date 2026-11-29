@@ -1,9 +1,20 @@
+import { eq } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { FastifyReply } from "fastify/types/reply";
 import { contactSchema } from "../schema/Contact";
 import { db } from "../db";
 import { messeges } from "../db/schema";
 import { moderateText } from "../utils/moderation";
+
+async function classifyMessage(id: string, message: string) {
+  const result = await moderateText(message);
+  if (result) {
+    await db
+      .update(messeges)
+      .set({ moderationStatus: result.flagged ? "flagged" : "clear" })
+      .where(eq(messeges.id, id));
+  }
+}
 
 export default async function (fastify: FastifyInstance) {
   fastify.post("/contact", async (req: FastifyRequest, reply: FastifyReply) => {
@@ -17,21 +28,15 @@ export default async function (fastify: FastifyInstance) {
     const { email, message, name, company } = parsed.data;
     if (company) return reply.send({ success: true }); // bot trap
 
-    const profinityResponse = await moderateText(
-      `${name}\n${email}\n${message}`,
-    );
+    const [saved] = await db
+      .insert(messeges)
+      .values({ name, email, message })
+      .returning({ id: messeges.id });
+    if (!saved) throw new Error("Enquiry insert returned no ID");
 
-    if (profinityResponse.flagged) {
-      return reply
-        .code(400)
-        .send({ error: `Message rejected due to policy violation` });
-    }
-
-    await db.insert(messeges).values({
-      name,
-      email,
-      message,
+    void classifyMessage(saved.id, message).catch(() => {
+      req.log.warn({ messageId: saved.id }, "Enquiry remains pending review");
     });
-    return reply.send({ succes: true });
+    return reply.send({ success: true });
   });
 }

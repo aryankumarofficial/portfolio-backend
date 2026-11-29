@@ -1,3 +1,4 @@
+import fp from "fastify-plugin";
 import {
   type FastifyPluginAsync,
   type FastifyReply,
@@ -18,4 +19,4 @@ const authPlugin: FastifyPluginAsync = async (fastify) => {
   );
 };
 
-export default authPlugin;
+export default fp(authPlugin);

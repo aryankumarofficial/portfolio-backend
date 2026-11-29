@@ -1,12 +1,11 @@
 import { client } from "./ai/config";
+import { z } from "zod";
 
-type ModerationResult = {
-  flagged: boolean;
-  categories?: Record<string, boolean>;
-  scores?: Record<string, number>;
-};
+const moderationResult = z.object({ flagged: z.boolean() });
 
-export async function moderateText(input: string): Promise<ModerationResult> {
+export async function moderateText(input: string) {
+  if (!client) return;
+
   const response = await client.chat.completions.create({
     model: "openai/gpt-oss-120b",
     messages: [
@@ -32,13 +31,6 @@ export async function moderateText(input: string): Promise<ModerationResult> {
     temperature: 0,
   });
 
-  const content = response.choices[0]?.message.content || `{}`;
-
-  try {
-    return JSON.parse(content);
-  } catch {
-    const jsonMatch = content.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) throw new Error("Invalid LLM JSON response");
-    return JSON.parse(jsonMatch[0]);
-  }
+  const content = response.choices[0]?.message.content ?? "";
+  return moderationResult.parse(JSON.parse(content));
 }
