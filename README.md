@@ -25,7 +25,7 @@ A Fastify-based REST API backend for my portfolio website, built with Bun and Po
 
 - Bun runtime
 - PostgreSQL database
-- GROQ API key (for content moderation)
+- Optional Groq API key for moderation. Without it, saved enquiries stay pending for manual review.
 
 ## Environment Variables
 
@@ -50,10 +50,7 @@ bun install
 ## Database Setup
 
 ```bash
-# Generate migration files
-bun run db:generate
-
-# Push migrations to database
+# Apply committed migrations before deploying the API
 bun run db:migrate
 
 # (Optional) Open Drizzle Studio

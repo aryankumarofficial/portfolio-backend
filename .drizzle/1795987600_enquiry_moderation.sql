@@ -1,0 +1,2 @@
+CREATE TYPE "public"."moderation_status" AS ENUM('pending', 'clear', 'flagged');--> statement-breakpoint
+ALTER TABLE "messages" ADD COLUMN "moderation_status" "moderation_status" DEFAULT 'pending' NOT NULL;

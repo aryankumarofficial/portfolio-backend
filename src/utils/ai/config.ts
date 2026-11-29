@@ -1,5 +1,7 @@
 import Groq from "groq-sdk";
 
-export const client = new Groq({
-  apiKey: process.env.GROK_API_KEY,
-});
+const apiKey = process.env.GROQ_API_KEY || process.env.GROK_API_KEY;
+
+export const client = apiKey
+  ? new Groq({ apiKey, timeout: 10_000, maxRetries: 0 })
+  : undefined;
