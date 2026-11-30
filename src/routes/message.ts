@@ -10,15 +10,27 @@ export default function (fastify: FastifyInstance) {
     async (req, reply) =>
       await db.select().from(messeges).orderBy(desc(messeges.createdAt)),
   );
-  fastify.patch(
+  fastify.patch<{ Params: { id: string } }>(
     "/messages/:id",
-    { preHandler: fastify.authenticate },
+    {
+      preHandler: fastify.authenticate,
+      schema: {
+        params: {
+          type: "object",
+          properties: { id: { type: "string", format: "uuid" } },
+          required: ["id"],
+        },
+      },
+    },
     async (req, reply) => {
-      const { id } = req.params as any;
-      await db
+      const { id } = req.params;
+      const [updated] = await db
         .update(messeges)
         .set({ isRead: true })
-        .where(eq(messeges.id, id));
+        .where(eq(messeges.id, id))
+        .returning({ id: messeges.id });
+      if (!updated)
+        return reply.code(404).send({ error: "Enquiry no longer exists." });
       return reply.send({ success: true });
     },
   );
