@@ -21,6 +21,7 @@ await app.register(cors, {
 await app.register(cookie);
 await app.register(jwt, {
   secret: process.env.JWT_SECRET!,
+  verify: { requiredClaims: ["exp"] },
   cookie: {
     cookieName: "token",
     signed: false,
