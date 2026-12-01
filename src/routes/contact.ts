@@ -25,14 +25,25 @@ export default async function (fastify: FastifyInstance) {
         .send({ error: parsed.error.issues[0]?.message || "Invalid Input" });
     }
 
-    const { email, message, name, company } = parsed.data;
+    const { email, message, name, company, requestId } = parsed.data;
     if (company) return reply.send({ success: true }); // bot trap
 
     const [saved] = await db
       .insert(messeges)
-      .values({ name, email, message })
+      .values({ name, email, message, requestId })
+      .onConflictDoNothing({ target: messeges.requestId })
       .returning({ id: messeges.id });
-    if (!saved) throw new Error("Enquiry insert returned no ID");
+    if (!saved) {
+      if (!requestId) throw new Error("Enquiry insert returned no ID");
+      const original = await db.query.messeges.findFirst({
+        where: eq(messeges.requestId, requestId),
+        columns: { name: true, email: true, message: true },
+      });
+      if (original?.name === name && original.email === email && original.message === message) {
+        return reply.send({ success: true });
+      }
+      return reply.code(409).send({ error: "Request ID already used for another enquiry." });
+    }
 
     void classifyMessage(saved.id, message).catch(() => {
       req.log.warn({ messageId: saved.id }, "Enquiry remains pending review");
