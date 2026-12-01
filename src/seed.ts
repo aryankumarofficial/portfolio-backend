@@ -5,33 +5,35 @@ import { admins } from "./db/schema";
 import { hashPassword } from "./utils/hash";
 
 const run = async () => {
-  const adminEmail = process.env.ADMIN_EMAIL!;
-  const adminPassword = process.env.ADMIN_PASSWORD;
+  const { ADMIN_EMAIL: email, ADMIN_PASSWORD: password } = process.env;
 
-  if (!adminEmail || !adminPassword) {
-    throw new Error(
-      `Email and Password Required to be set in the ENV to create Admin: ${adminEmail} : ${adminPassword}`,
+  if (!email || !password) {
+    const missing = ["ADMIN_EMAIL", "ADMIN_PASSWORD"].filter(
+      (name) => !process.env[name],
     );
+    console.error(`Missing required settings: ${missing.join(", ")}`);
+    return 1;
   }
 
-  const hash = await hashPassword(adminPassword);
-
   const adminExists = await db.query.admins.findFirst({
-    where: eq(admins.email, adminEmail),
+    where: eq(admins.email, email),
   });
 
   if (adminExists) {
-    console.log(`Admin Already exists with Email: ${adminEmail}`);
-  } else {
-    console.log(`Creating Admin with ${adminEmail}: ${adminPassword}`);
-    await db.insert(admins).values({
-      email: adminEmail,
-      passwordHash: hash,
-    });
-    console.log(`Admin Created with Email: ${adminEmail}`);
+    console.log("Admin already exists.");
+    return 0;
   }
+
+  const passwordHash = await hashPassword(password);
+  await db.insert(admins).values({ email, passwordHash });
+  console.log("Admin created.");
+  return 0;
 };
 
-await run();
+const exitCode = await run().catch(() => {
+  // Database errors can include query parameters.
+  console.error("Admin seed failed. Check database connectivity and configuration.");
+  return 1;
+});
 
-process.exit(0);
+process.exit(exitCode);
