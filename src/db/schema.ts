@@ -8,6 +8,7 @@ export const moderationStatus = pgEnum("moderation_status", [
 
 export const messeges = pgTable("messages", {
   id: uuid("id").defaultRandom().primaryKey(),
+  requestId: uuid("request_id").unique(),
   name: text("name").notNull(),
   email: text("email").notNull(),
   message: text("message").notNull(),
