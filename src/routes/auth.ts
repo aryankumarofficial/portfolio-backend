@@ -4,6 +4,15 @@ import { eq } from "drizzle-orm";
 import { admins } from "../db/schema";
 import { verifyPassword } from "../utils/hash";
 import "@fastify/cookie";
+
+const sessionLifetimeSeconds = 24 * 60 * 60;
+const cookieOptions = {
+  httpOnly: true,
+  secure: true,
+  sameSite: "none",
+  path: "/",
+} as const;
+
 export default async function (fastify: FastifyInstance) {
   fastify.post("/login", async (req: FastifyRequest, reply: FastifyReply) => {
     const { email, password } = req.body as any;
@@ -20,20 +29,20 @@ export default async function (fastify: FastifyInstance) {
       return reply.code(401).send({ error: `Invalid Credenticials` });
     }
 
-    const token = fastify.jwt.sign({ id: admin.id, email: admin.email });
+    const token = fastify.jwt.sign(
+      { id: admin.id, email: admin.email },
+      { expiresIn: sessionLifetimeSeconds },
+    );
 
     reply
       .setCookie("token", token, {
-        httpOnly: true,
-        secure: true,
-        sameSite: "none",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 1, // 1Day
+        ...cookieOptions,
+        maxAge: sessionLifetimeSeconds,
       })
       .send({ success: true });
   });
 
   fastify.post("/logout", async (_, reply) => {
-    reply.clearCookie("token").send({ success: true });
+    reply.clearCookie("token", cookieOptions).send({ success: true });
   });
 }
